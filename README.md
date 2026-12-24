@@ -26,6 +26,22 @@ python3 -m budget_app <command> [options]
 | `categories.jsonl` | 등록된 카테고리 목록 | `{"name":"food"}` |
 | `budgets.jsonl` | 월별 예산 설정 | `{"month":"2024-01","amount":500000}` |
 
+### 저장 포맷 선택 근거: JSONL vs CSV
+
+내부 영속 저장 포맷으로 **JSONL**을 선택하고, **CSV**는 외부 도구(스프레드시트 등) 교환용 `export`/`import` 인터페이스로만 분리했습니다.
+
+| 비교 항목 | JSONL (내부 저장 채택) | CSV (입출력 교환용) |
+| --- | --- | --- |
+| **레코드 구조 표현** | 정수(`amount`), 배열(`tags`), 문자열(`memo`) 타입을 그대로 보존 | 모든 값이 문자열로 직렬화되어 읽기 시마다 타입 재파싱 필요 |
+| **중첩/다중 값(`tags`)** | `["meal", "work"]` JSON 배열로 손실 없이 저장 | 쉼표(`,`)가 구분자와 충돌해 별도 규칙·이스케이프 필요 |
+| **단건 추가(`add`)** | 파일 끝에 1줄 `append`만 수행 (헤더·전체 재작성 불필요) | 첫 행 헤더 관리 필요, 스키마 변경 시 기존 행과 열 개수 불일치 |
+| **특수문자(쉼표·줄바꿈·따옴표)** | `json.dumps`가 자동 이스케이프하여 한 줄 = 한 레코드 불변 | 메모에 줄바꿈·따옴표가 들어가면 단순 행 단위 분할 불가 |
+| **스트리밍 처리** | 줄마다 독립적으로 `json.loads()` 가능 (`iter_transactions`) | `csv.DictReader`에 헤더 매핑과 멀티라인 인용 상태가 결합 |
+| **도메인 확장성** | 선택 필드 추가 시 구버전 레코드도 기본값으로 호환 | 컬럼 추가 시 전체 파일 헤더 재작성 필요 |
+| **외부 호환성(엑셀 등)** | 사람이 읽기엔 편하나 엑셀 직접 열기 불편 | 스프레드시트·BI 도구에서 바로 열람 가능 |
+
+**선택 이유 요약:** `tags` 배열·정수 금액·자유 텍스트 메모를 다루는 가계부 도메인에서는 **단건 추가 안정성, 타입 보존, 줄 단위 스트리밍, 스키마 확장성**이 핵심이므로 내부 저장소는 **JSONL**로 고정했습니다. 반대로 외부 협업·열람 요구는 스펙에 고정된 6컬럼 **UTF-8 CSV**(`export`/`import`)로 충족합니다.
+
 ### 고정 정책
 
 1. **초기 실행**: 저장 파일이 없으면 자동 생성합니다. `categories.jsonl`이 없거나 비어 있으면 기본 카테고리(`food`, `transport`, `rent`, `salary`, `etc`)를 자동 생성합니다 (**안 A**).
@@ -142,6 +158,36 @@ $ python3 -m budget_app delete --id TX-999999
 - **제너레이터 스트리밍**: `iter_transactions()`와 `iter_filtered()`가 파일을 한 줄씩 `yield`하며, `list_latest()`는 `heapq.nlargest`로 상위 `limit`건만 메모리에 유지합니다. 거래량이 커져도 전체 파일을 메모리에 적재하지 않습니다.
 - **데코레이터 분리**: `@handle_cli_errors`와 `@measure_time`으로 예외 변환·시간 측정 같은 공통 관심사를 도메인 로직에서 분리하고 `functools.wraps`로 함수 시그니처를 보존합니다.
 - **타입 힌트**: 모든 공개 함수·데이터 모델에 타입 힌트를 적용해 입출력 계약(`TxType`, `int`, `Path`, `Iterator[Transaction]` 등)을 코드 수준에서 명확히 했습니다.
+
+### 10만 건 확장성 실측 및 병목·개선안
+
+`transactions.jsonl` **100,000건(13.38 MiB)** 합성 데이터를 대상으로 현재 구현을 `time.perf_counter()` 및 `tracemalloc`(Python 힙 피크)으로 실측한 결과입니다.
+
+| 연산 | 실측 시간 | 피크 Python 메모리 | 시간/메모리 특성 |
+| --- | ---: | ---: | --- |
+| `list_latest(limit=10)` | `2,042.8 ms` | `0.17 MiB` (`176.3 KiB`) | `O(N)` 시간 / `O(limit)` 메모리 |
+| `search(category="food", type="expense", limit=10)` | `1,620.6 ms` | `0.17 MiB` (`177.1 KiB`) | `O(N)` 시간 / `O(limit)` 메모리 |
+| `search(category="food", type="expense", limit=None)` | `1,254.2 ms` | `10.40 MiB` (`10,648.5 KiB`, 20,000건) | `O(N log K)` 시간 / `O(K)` 메모리 |
+| `summary(month="2023-06", top=5)` | `1,192.8 ms` | `0.17 MiB` (`172.8 KiB`, 8,333건) | `O(N)` 시간 / `O(카테고리 수)` 메모리 |
+| `next_id()` (`add`마다 호출) | `1,169.0 ms` | `0.17 MiB` (`171.8 KiB`) | `O(N)` 시간 / `O(1)` 메모리 |
+| `update_transaction(TX-050000)` | `3,387.9 ms` | `44.92 MiB` (`46,001.7 KiB`) | `O(N)` 시간 / `O(N)` 메모리 |
+| `delete_transaction(TX-050000)` | `3,529.8 ms` | `44.82 MiB` (`45,899.4 KiB`) | `O(N)` 시간 / `O(N)` 메모리 |
+
+#### 확인된 병목 4가지
+1. **조회·집계 전수 스캔(`O(N)`)**: 색인이 없어 `list`/`search`/`summary`가 매번 13.38 MiB 전체를 읽어 JSON 파싱과 `Transaction.from_dict()` 검증을 반복합니다 (`1.2~2.0s`).
+2. **`next_id()` 전수 스캔**: `add`할 때마다 최대 ID를 구하려 전체 파일을 순회하므로, 10만 건 환경에 CSV `M`건을 `import`하면 `O(M × N)`으로 급격히 느려집니다.
+3. **`update`/`delete` 메모리 버퍼링(`O(N)`)**: 현재 `new_rows`/`remaining` 리스트에 10만 건 객체를 모두 담은 뒤 `rewrite_all()`을 호출해 피크 메모리가 **44.8~44.9 MiB**까지 증가합니다.
+4. **`--limit` 없는 `search`**: 조건에 맞는 모든 레코드를 `sorted()`에 적재하므로 일치 건수(`K`)가 커지면 메모리가 비례 증가합니다(2만 건 기준 `10.40 MiB`).
+
+#### 단계별 개선안 (표준 라이브러리 기준)
+1. **단기 (파일 기반 유지, 변경 최소)**
+   - **ID 시퀀스 메타 파일(`meta.json`)**: 마지막 발급 번호를 별도 저장해 `next_id()`를 `O(N) → O(1)`로 단축 (복구 시 1회 스캔으로 재계산).
+   - **`update`/`delete` 직접 스트리밍 재작성**: 중간 리스트 없이 `iter_transactions()`에서 읽어 임시 파일로 즉시 기록(`replace_atomic`)하면 피크 메모리를 `44.9 MiB → ~0.2 MiB` 수준으로 축소 가능.
+2. **중기 (조회 성능 개선)**
+   - **월별 파티셔닝(`transactions/YYYY-MM.jsonl`)**: `summary --month`와 기간 검색(`--from`/`--to`)에서 대상 월 파일만 열어 I/O 범위를 수십 분의 1로 축소.
+   - **사이드카 색인 파일**: `(id → 파일 오프셋)`, `(date, category, type → 오프셋)` 경량 색인을 유지해 `seek()`로 단건 조회·수정 대상 위치에 즉시 접근 (수정·삭제 시 색인 재구축 필요).
+3. **장기 (10만 건 이상 본격 운영)**
+   - **표준 라이브러리 `sqlite3` 저장소 교체**: `repository.py` 계층만 교체하면 `cli`/`service`/`models`를 거의 건드리지 않고 `(date, id)`, `(category, type, date)` B-Tree 복합 색인, `FTS5` 메모 키워드 검색, ACID 트랜잭션 기반 단건 `UPDATE`/`DELETE`를 확보할 수 있습니다.
 
 ## 테스트 실행
 
