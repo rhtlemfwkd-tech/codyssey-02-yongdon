@@ -3,7 +3,7 @@
 Python 표준 라이브러리만으로 구현한 파일 기반 콘솔 가계부 프로그램입니다.
 `add`, `list`, `search`, `summary`, `budget`, `category`, `update`, `delete`, `export`, `import` 10가지 필수 기능과 보너스 기능 `backup`을 제공합니다.
 
-> **교육용 사이트**: 설계 의도와 7개 결정(D1~D7)을 인터랙티브로 설명하는 단일 HTML 페이지 — [docs/education/index.html](docs/education/index.html) (브라우저에서 바로 열기)
+> **교육용 사이트**: 설계 의도와 7개 결정(D1~D7)을 인터랙티브로 설명하는 단일 HTML 페이지 — [https://rhtlemfwkd-tech.github.io/codyssey-02-yongdon/education/](https://rhtlemfwkd-tech.github.io/codyssey-02-yongdon/education/) (소스: `docs/education/index.html`)
 
 ## 기술 스택
 
