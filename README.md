@@ -3,6 +3,18 @@
 Python 표준 라이브러리만으로 구현한 파일 기반 콘솔 가계부 프로그램입니다.
 `add`, `list`, `search`, `summary`, `budget`, `category`, `update`, `delete`, `export`, `import` 10가지 필수 기능과 보너스 기능 `backup`을 제공합니다.
 
+> **교육용 사이트**: 설계 의도와 7개 결정(D1~D7)을 인터랙티브로 설명하는 단일 HTML 페이지 — [docs/education/index.html](docs/education/index.html) (브라우저에서 바로 열기)
+
+## 기술 스택
+
+| 구분 | 내용 |
+| --- | --- |
+| 언어 / 버전 | Python 3.10 이상 |
+| 외부 패키지 | 없음 — 표준 라이브러리 전용 |
+| 저장 포맷 | 내부 영속 저장 JSONL 3파일, 외부 교환 CSV |
+| 핵심 표준 라이브러리 | `argparse` (명령 파싱), `json` (JSONL 직렬화), `csv` (내보내기/가져오기), `dataclasses` (데이터 모델), `heapq` (상위 N건 유지), `tempfile` + `os` (`fsync`/`os.replace` 원자적 교체), `functools.wraps` (데코레이터), `unicodedata` (한글 폭 정렬), `datetime` (날짜·시각), `shutil` (백업) |
+| 아키텍처 | 단방향 네 계층: `cli` → `service` → `repository` → `models` |
+
 ## 실행 환경 및 방법
 
 - Python 3.10 이상 (외부 패키지 설치 불필요)
