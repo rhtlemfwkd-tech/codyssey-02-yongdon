@@ -123,6 +123,35 @@ python3 -m budget_app --data-dir ./mydata list --limit 5
 - **폴더 자동 생성**: 지정한 폴더가 없어도 처음 실행할 때 폴더와 세 JSONL 파일이 자동으로 생성됩니다.
 - **전환 주의**: `--data-dir`을 바꾸면 그 폴더의 데이터만 읽고 씁니다. 테스트용 데이터와 실제 데이터를 분리할 때 유용합니다.
 
+### `--verbose` 사용법
+
+`--verbose`는 값을 받지 않는 전역 스위치입니다. 명령어 **앞이나 뒤**에 붙이면, 실행 로그를 `stderr`로 추가로 출력합니다. 결과 자체는 평소와 같고, 로그만 더 나옵니다.
+
+```powershell
+# 명령어 뒤 (PowerShell)
+py -3 -m budget_app list --limit 5 --verbose
+
+# --data-dir와 함께
+py -3 -m budget_app --data-dir .\mydata list --limit 5 --verbose
+```
+
+```bash
+# Linux / macOS
+python3 -m budget_app list --limit 5 --verbose
+```
+
+`--verbose`를 켜면 다음이 `stderr`로 출력됩니다.
+
+- **처음 실행 시**: 데이터 파일이 새로 만들어지면 `[초기화] 생성됨: transactions.jsonl, categories.jsonl, budgets.jsonl`
+- **모든 명령 종료 시**: `[LOG YYYY-MM-DD HH:MM:SS] <명령어> (<소요 시간>ms)` — 오류로 끝난 경우에도 출력됩니다.
+
+```text
+[LOG 2026-12-28 14:30:00] list (12.3ms)
+```
+
+- 기본적으로는 꺼져 있습니다. 실행 시간을 재거나 처음 실행 시 파일 생성 여부를 확인할 때 사용합니다.
+- 로그는 `stderr`에 나가므로, 정상 결과(`stdout`)만 파일로 리다이렉트해도 로그가 섞이지 않습니다.
+
 ### 저장 포맷 선택 근거: JSONL vs CSV
 
 내부 영속 저장 포맷으로 **JSONL**을 선택하고, **CSV**는 외부 도구(스프레드시트 등) 교환용 `export`/`import` 인터페이스로만 분리했습니다.
