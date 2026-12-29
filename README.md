@@ -19,20 +19,30 @@ Python 표준 라이브러리만으로 구현한 파일 기반 콘솔 가계부 
 
 외부 패키지 설치는 필요 없습니다. Python 3.10 이상만 있으면 됩니다.
 
-### 1. Python 설치
+### 1. Git 설치 (Windows)
+
+- https://git-scm.com/download/win 에서 **64-bit Git for Windows** 설치 파일을 받아 설치합니다.
+- 설치 마법사는 대부분 기본값으로 “Next”를 눌러 진행하면 됩니다. PATH 관련 화면이 나오면 **“Git from the command line and also from 3rd-party software”**를 선택하세요.
+- 설치 후 PowerShell에서 다음 명령으로 확인합니다.
+
+```powershell
+git --version
+```
+
+### 2. Python 설치
 
 - https://www.python.org/downloads/ 에서 **Windows installer**를 받아 설치합니다.
 - 설치 마법사에서 **“Add python.exe to PATH”**를 체크합니다.
 - Python Launcher(`py`)가 함께 설치됩니다. `python`이 Microsoft Store 스텁으로 열리면 아래에서 `py -3`를 사용하세요.
 
-### 2. 저장소 받기
+### 3. 저장소 받기
 
 ```powershell
 git clone https://github.com/rhtlemfwkd-tech/codyssey-02-yongdon.git
 Set-Location ".\codyssey-02-yongdon"
 ```
 
-### 3. 실행
+### 4. 실행
 
 ```powershell
 $env:PYTHONUTF8 = "1"
