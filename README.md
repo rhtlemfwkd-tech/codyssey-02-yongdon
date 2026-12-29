@@ -100,6 +100,29 @@ python3 -m budget_app <command> [options]
 | `categories.jsonl` | 등록된 카테고리 목록 | `{"name":"food"}` |
 | `budgets.jsonl` | 월별 예산 설정 | `{"month":"2024-01","amount":500000}` |
 
+### `--data-dir` 사용법
+
+`--data-dir`는 **데이터 파일이 저장될 폴더**를 바꾸는 전역 옵션입니다. 모든 명령에 쓸 수 있고, 명령어 **앞이나 뒤**에 둘 다 붙일 수 있습니다.
+
+```powershell
+# 명령어 앞 (PowerShell)
+py -3 -m budget_app --data-dir .\mydata list --limit 5
+
+# 명령어 뒤
+py -3 -m budget_app list --data-dir .\mydata --limit 5
+```
+
+```bash
+# Linux / macOS
+python3 -m budget_app --data-dir ./mydata list --limit 5
+```
+
+- **기본값**: `--data-dir`을 생략하면 `./data`를 사용합니다.
+- **상대 경로**: 실행 중인 현재 폴더를 기준으로 해석됩니다. 예를 들어 프로젝트 폴더에서 `.\mydata`를 쓰면 프로젝트 폴더 아래 `mydata`가 됩니다.
+- **절대 경로**: Windows에서는 공백이 있는 경로를 따옴표로 감싸세요. 예: `py -3 -m budget_app --data-dir "C:\Users\rhtle\Desktop\mydata" list`
+- **폴더 자동 생성**: 지정한 폴더가 없어도 처음 실행할 때 폴더와 세 JSONL 파일이 자동으로 생성됩니다.
+- **전환 주의**: `--data-dir`을 바꾸면 그 폴더의 데이터만 읽고 씁니다. 테스트용 데이터와 실제 데이터를 분리할 때 유용합니다.
+
 ### 저장 포맷 선택 근거: JSONL vs CSV
 
 내부 영속 저장 포맷으로 **JSONL**을 선택하고, **CSV**는 외부 도구(스프레드시트 등) 교환용 `export`/`import` 인터페이스로만 분리했습니다.
