@@ -244,6 +244,57 @@ python3 -m budget_app backup
 # [백업 완료] data/backups/20261222-153000
 ```
 
+## 명령 인자표 및 올바른 사용법
+
+인자가 틀리면 스택 트레이스 대신 `[오류]`와 `[힌트]`가 출력되고 종료 코드 `2`로 끝납니다. 어떤 인자가 필수인지 헷갈리면 해당 명령 뒤에 `--help`를 붙여 확인하세요. 예: `python3 -m budget_app budget set --help`
+
+| 명령 | 필수 인자 | 선택 인자 | 올바른 예시 |
+| --- | --- | --- | --- |
+| `add` | 없음 (대화형 입력) | `--data-dir`, `--verbose` | `python3 -m budget_app add` |
+| `list` | 없음 | `--limit` (기본 20) | `python3 -m budget_app list --limit 5` |
+| `search` | 없음 | `--from`, `--to`, `--category`, `--type`, `--q`, `--tag`, `--limit` | `python3 -m budget_app search --from 2024-01-01 --to 2024-01-31 --category food --type expense --q 점심 --tag meal` |
+| `update` | `--id` + 수정할 필드 최소 1개 | `--date`, `--type`, `--category`, `--amount`, `--memo`, `--tags` | `python3 -m budget_app update --id TX-000001 --amount 18000 --memo "점심 특식"` |
+| `delete` | `--id` | — | `python3 -m budget_app delete --id TX-000001` |
+| `summary` | `--month` | `--top` (기본 5) | `python3 -m budget_app summary --month 2024-01 --top 3` |
+| `budget set` | `--month`, `--amount` | — | `python3 -m budget_app budget set --month 2024-01 --amount 500000` |
+| `budget get` | 없음 (`--month` 생략 시 전체 조회) | `--month` | `python3 -m budget_app budget get --month 2024-01` |
+| `category add` | 없음 (`--name` 생략 시 대화형 입력) | `--name` | `python3 -m budget_app category add --name cafe` |
+| `category list` | 없음 | — | `python3 -m budget_app category list` |
+| `category remove` | 없음 (`--name` 생략 시 대화형 입력) | `--name` | `python3 -m budget_app category remove --name cafe` |
+| `export` | `--out` + 조건(`--month` 또는 `--from`/`--to` 중 하나) | `--month`, `--from`, `--to` | `python3 -m budget_app export --out export.csv --month 2024-01` |
+| `import` | `--from` (CSV 경로) | — | `python3 -m budget_app import --from import.csv` |
+| `backup` | 없음 | — | `python3 -m budget_app backup` |
+
+### 자주 틀리는 경우 (틀린 예시 → 올바른 예시)
+
+```bash
+# 틀림: budget 뒤에 set/get이 없음
+python3 -m budget_app budget
+# 올바름
+python3 -m budget_app budget set --month 2024-01 --amount 500000
+python3 -m budget_app budget get --month 2024-01
+
+# 틀림: --amount 누락
+python3 -m budget_app budget set --month 2024-01
+# 올바름
+python3 -m budget_app budget set --month 2024-01 --amount 500000
+
+# 틀림: --month 누락
+python3 -m budget_app summary --top 3
+# 올바름
+python3 -m budget_app summary --month 2024-01 --top 3
+
+# 틀림: --id만 있고 수정할 필드가 없음
+python3 -m budget_app update --id TX-000001
+# 올바름
+python3 -m budget_app update --id TX-000001 --amount 18000
+
+# 틀림: export 조건이 없음
+python3 -m budget_app export --out export.csv
+# 올바름
+python3 -m budget_app export --out export.csv --month 2024-01
+```
+
 ## import/export CSV 스키마
 
 공통: UTF-8 인코딩, 첫 행 헤더 포함.
