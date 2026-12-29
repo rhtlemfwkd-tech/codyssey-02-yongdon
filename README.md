@@ -15,7 +15,59 @@ Python 표준 라이브러리만으로 구현한 파일 기반 콘솔 가계부 
 | 핵심 표준 라이브러리 | `argparse` (명령 파싱), `json` (JSONL 직렬화), `csv` (내보내기/가져오기), `dataclasses` (데이터 모델), `heapq` (상위 N건 유지), `tempfile` + `os` (`fsync`/`os.replace` 원자적 교체), `functools.wraps` (데코레이터), `unicodedata` (한글 폭 정렬), `datetime` (날짜·시각), `shutil` (백업) |
 | 아키텍처 | 단방향 네 계층: `cli` → `service` → `repository` → `models` |
 
-## 실행 환경 및 방법
+## 빠른 시작 (Windows, PowerShell)
+
+외부 패키지 설치는 필요 없습니다. Python 3.10 이상만 있으면 됩니다.
+
+### 1. Python 설치
+
+- https://www.python.org/downloads/ 에서 **Windows installer**를 받아 설치합니다.
+- 설치 마법사에서 **“Add python.exe to PATH”**를 체크합니다.
+- Python Launcher(`py`)가 함께 설치됩니다. `python`이 Microsoft Store 스텁으로 열리면 아래에서 `py -3`를 사용하세요.
+
+### 2. 저장소 받기
+
+```powershell
+git clone https://github.com/rhtlemfwkd-tech/codyssey-02-yongdon.git
+Set-Location ".\codyssey-02-yongdon"
+```
+
+### 3. 실행
+
+```powershell
+$env:PYTHONUTF8 = "1"
+py -3 --version
+py -3 -m budget_app --help
+py -3 -m budget_app add
+py -3 -m budget_app list --limit 5
+py -3 -m budget_app summary --month 2024-01 --top 3
+```
+
+- `$env:PYTHONUTF8 = "1"`은 한글 입출력이 깨지지 않게 하는 설정입니다.
+- 테스트를 돌리려면 `py -3 -m unittest discover -s tests -v`를 실행합니다.
+- 기본 데이터는 실행 폴더 아래 `data` 폴더에 자동 생성됩니다.
+
+## 프로그램 구조
+
+```mermaid
+flowchart TD
+    User["사용자 (터미널)"] --> Main["budget_app/__main__.py<br/>진입점"]
+    Main --> CLI["cli.py<br/>argparse 파싱 · 대화형 입력 · 출력 · 종료 코드"]
+    CLI --> Formatter["formatter.py<br/>한글 폭 정렬 출력"]
+    CLI --> Decorators["decorators.py<br/>@handle_cli_errors · @measure_time"]
+    CLI --> Service["service.py<br/>검증 · 검색 · 요약 · CSV 입출력"]
+    Service --> Decorators
+    Service --> Repository["repository.py<br/>파일 입출력 · 스트리밍 · 원자적 교체 · 백업"]
+    Repository --> Models["models.py<br/>Transaction · BudgetAppError · 검증 함수"]
+    Service --> Models
+    Repository --> Data["data/<br/>transactions.jsonl<br/>categories.jsonl<br/>budgets.jsonl"]
+```
+
+- 의존 방향은 **한 방향**으로만 흐릅니다: `cli` → `service` → `repository` → `models`.
+- `cli`는 화면과 입력을, `service`는 업무 규칙을, `repository`는 파일 저장을, `models`는 데이터 모양과 검증 규칙을 맡습니다.
+- `decorators`는 예외 변환·시간 측정을 함수 바깥에 감싸는 공통 처리입니다.
+
+## 실행 환경 및 방법 (Linux / macOS)
 
 - Python 3.10 이상 (외부 패키지 설치 불필요)
 - 기본 실행 형식:
